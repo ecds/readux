@@ -1,0 +1,31 @@
+{% extends "account/base.html" %}
+{% load i18n %}
+
+{% block head_title %}Sign Up{% endblock %}
+{% block account_breadcrumb %}Sign Up{% endblock %}
+
+{% block content %}
+<div class="uk-flex uk-flex-center uk-margin-top uk-margin-large-bottom">
+  <div class="uk-card uk-card-default uk-card-body uk-width-1-2@m uk-width-2-3@s">
+
+    <h2 class="uk-card-title uk-text-center uk-margin-bottom">Sign up for {{ request.site.name }}</h2>
+
+    <form class="uk-form-stacked uk-margin-top" id="signup_form" method="post" action="{% url 'account_signup' %}">
+      {% csrf_token %}
+      {% include "snippets/_auth_form_fields.html" %}
+      {% if redirect_field_value %}
+        <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}" />
+      {% endif %}
+      <div class="uk-flex uk-flex-right uk-margin-top">
+        <button class="uk-button uk-button-primary" type="submit">Sign Up</button>
+      </div>
+    </form>
+
+    <hr class="uk-divider-small uk-margin-top">
+    <p class="uk-text-center uk-text-small uk-text-muted">
+      Already have an account? <a href="{{ login_url }}">Sign in</a>
+    </p>
+
+  </div>
+</div>
+{% endblock content %}

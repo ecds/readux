@@ -9,10 +9,8 @@ let defaultSortOption;
 let form;
 let startYearSelect;
 let endYearSelect;
-let includeUndatedCheckbox;
+let hideUndatedCheckbox;
 let resetDateRangeButton;
-let fullMinYear;
-let fullMaxYear;
 let resetFiltersButton;
 let allFilters;
 let urlParams;
@@ -33,7 +31,7 @@ window.addEventListener("DOMContentLoaded", () => {
     form = document.querySelector("form#search-form");
     startYearSelect = document.getElementById("id_start_year");
     endYearSelect = document.getElementById("id_end_year");
-    includeUndatedCheckbox = document.getElementById("id_include_undated");
+    hideUndatedCheckbox = document.getElementById("id_hide_undated");
     resetDateRangeButton = document.getElementById("reset-date-range");
     sortElement = document.querySelector("select#id_sort");
     displayElement = document.querySelector("select#id_display");
@@ -61,14 +59,22 @@ window.addEventListener("DOMContentLoaded", () => {
     // Set up start/end year dropdowns
     setUpYearDropdowns();
 
-    // "Show volumes without a published date" is checked by default and its
-    // checked state is rendered server-side (see include_undated_checked /
-    // the undated_choice_made marker), so there's no need to set it here — doing
-    // so previously forced it unchecked on any URL that carried query params.
+    // "Hide volumes without a published date" is unchecked by default and its
+    // checked state is rendered server-side (see hide_undated_checked), so
+    // there's no need to set it here.
 
     // Reset button is absent alongside the year selects when nothing is dated.
     if (resetDateRangeButton) {
         resetDateRangeButton.addEventListener("click", resetDateRange);
+    }
+
+    // "Show them" link on the empty-results note: untick "hide undated" and search
+    const showUndatedButton = document.getElementById("show-undated");
+    if (showUndatedButton && hideUndatedCheckbox) {
+        showUndatedButton.addEventListener("click", () => {
+            hideUndatedCheckbox.checked = false;
+            form.submit();
+        });
     }
 
     // Add reset filters event listener
@@ -79,7 +85,9 @@ window.addEventListener("DOMContentLoaded", () => {
 });
 
 function setUpYearDropdowns() {
-    // Prepare the start/end year dropdowns based on available data
+    // Prepare the start/end year dropdowns based on available data.
+    // Both dropdowns start on a blank "Any" option, which sends no date
+    // filter at all. A year is only sent when the user actually picks one.
 
     // The year selects are omitted when the current result scope has no dated
     // volumes at all (template gates them on date_range_has_dated). Nothing to
@@ -93,18 +101,20 @@ function setUpYearDropdowns() {
     let minYear = minDate ? parseInt(minDate.split("-")[0]) : 0;
     let maxYear = maxDate ? parseInt(maxDate.split("-")[0]) : 0;
 
-    // If there is no min and max (i.e. query returned 0 results), use query params for date
-    if (!maxYear && !minYear && urlParams) {
-        if (queryMinYear) minYear = parseInt(queryMinYear.split("-")[0]);
-        if (queryMaxYear) maxYear = parseInt(queryMaxYear.split("-")[0]);
-    }
+    // Years currently applied through the URL (null means "Any")
+    const selectedStartYear = yearFromParam(queryMinYear);
+    const selectedEndYear = yearFromParam(queryMaxYear);
+
+    // A year from the URL must always exist as an option, even when the
+    // current results span a narrower range, so the dropdown never shows
+    // "Any" while the URL still filters by a year.
+    [selectedStartYear, selectedEndYear].forEach((year) => {
+        if (year === null) return;
+        minYear = minYear ? Math.min(minYear, year) : year;
+        maxYear = maxYear ? Math.max(maxYear, year) : year;
+    });
     minYear = minYear || 1;
     maxYear = maxYear || new Date().getFullYear();
-    fullMinYear = minYear;
-    fullMaxYear = maxYear;
-
-    const selectedStartYear = queryMinYear ? parseInt(queryMinYear.split("-")[0]) : minYear;
-    const selectedEndYear = queryMaxYear ? parseInt(queryMaxYear.split("-")[0]) : maxYear;
 
     // Volumes dated before year 1 CE get clamped to year 1 on the backend
     // (there's no way to represent BCE with a plain JS/Python date), so make
@@ -123,21 +133,26 @@ function setUpYearDropdowns() {
     [startYearSelect, endYearSelect].forEach((select) => {
         $(select).selectize({
             maxItems: 1,
-            allowEmptyOption: false,
+            allowEmptyOption: true,
+            // Selectize renders nothing for the blank "Any" option, which
+            // leaves the box looking empty; show "Any" as the placeholder.
+            placeholder: "Any",
         });
     });
 
-    // Keep start year <= end year at all times
+    // Keep start year <= end year whenever both are chosen
     $(startYearSelect).on("change", () => {
         const startYear = parseInt(startYearSelect.value);
-        if (startYear > parseInt(endYearSelect.value)) {
+        const endYear = parseInt(endYearSelect.value);
+        if (!isNaN(startYear) && !isNaN(endYear) && startYear > endYear) {
             setYearSelectValue(endYearSelect, `${String(startYear).padStart(4, "0")}-12-31`);
         }
         updateResetDateRangeVisibility();
     });
     $(endYearSelect).on("change", () => {
+        const startYear = parseInt(startYearSelect.value);
         const endYear = parseInt(endYearSelect.value);
-        if (endYear < parseInt(startYearSelect.value)) {
+        if (!isNaN(startYear) && !isNaN(endYear) && endYear < startYear) {
             setYearSelectValue(startYearSelect, `${String(endYear).padStart(4, "0")}-01-01`);
         }
         updateResetDateRangeVisibility();
@@ -146,27 +161,32 @@ function setUpYearDropdowns() {
     updateResetDateRangeVisibility();
 }
 
+function yearFromParam(param) {
+    // "1865-01-01" -> 1865; missing or invalid -> null
+    if (!param) return null;
+    const year = parseInt(param.split("-")[0]);
+    return isNaN(year) ? null : year;
+}
+
 function updateResetDateRangeVisibility() {
     if (!resetDateRangeButton || !startYearSelect || !endYearSelect) return;
-    // Only offer the shortcut once the selection is actually narrower than
-    // the full available range
-    const isFullRange =
-        parseInt(startYearSelect.value) === fullMinYear &&
-        parseInt(endYearSelect.value) === fullMaxYear;
-    resetDateRangeButton.hidden = isFullRange;
+    // Only offer the shortcut once a year has actually been chosen
+    resetDateRangeButton.hidden = !startYearSelect.value && !endYearSelect.value;
 }
 
 function resetDateRange() {
-    // Restore the start/end dropdowns to the full available range
-    setYearSelectValue(startYearSelect, `${String(fullMinYear).padStart(4, "0")}-01-01`);
-    setYearSelectValue(endYearSelect, `${String(fullMaxYear).padStart(4, "0")}-12-31`);
+    // Clear both dropdowns back to "Any"
+    setYearSelectValue(startYearSelect, "", true);
+    setYearSelectValue(endYearSelect, "", true);
     form.submit();
 }
 
-function setYearSelectValue(select, value) {
-    // Update a year <select>'s value whether or not selectize has wrapped it
+function setYearSelectValue(select, value, silent = false) {
+    // Update a year <select>'s value whether or not selectize has wrapped it.
+    // silent skips the "change" event; used right before a form submit so the
+    // page does not re-layout (e.g. hide the reset link) just before it reloads.
     if (select.selectize) {
-        select.selectize.setValue(value);
+        select.selectize.setValue(value, silent);
     } else {
         select.value = value;
     }
@@ -174,6 +194,11 @@ function setYearSelectValue(select, value) {
 
 function populateYearSelect(select, minYear, maxYear, selectedYear, monthDay, firstYearLabel) {
     select.innerHTML = "";
+    const anyOption = document.createElement("option");
+    anyOption.value = "";
+    anyOption.textContent = "Any";
+    anyOption.selected = selectedYear === null;
+    select.appendChild(anyOption);
     for (let year = minYear; year <= maxYear; year++) {
         const option = document.createElement("option");
         option.value = `${String(year).padStart(4, "0")}-${monthDay}`;
@@ -223,16 +248,15 @@ function resetFilters() {
     allFilters.forEach((filter) => {
         filter.selectedIndex = -1;
     });
-    // start/end year selects should fall back to the full range, not blank
+    // start/end year selects go back to "Any", which sends no date filter
     // (absent when the result scope has no dated volumes)
     if (startYearSelect && endYearSelect) {
-        setYearSelectValue(startYearSelect, startYearSelect.options[0].value);
-        setYearSelectValue(endYearSelect, endYearSelect.options[endYearSelect.options.length - 1].value);
+        setYearSelectValue(startYearSelect, "", true);
+        setYearSelectValue(endYearSelect, "", true);
     }
-    // "Show volumes without a published date" defaults to on, so restore it to
-    // checked along with the rest of the filters.
-    if (includeUndatedCheckbox) {
-        includeUndatedCheckbox.checked = true;
+    // "Hide volumes without a published date" is off by default
+    if (hideUndatedCheckbox) {
+        hideUndatedCheckbox.checked = false;
     }
     form.submit();
 }

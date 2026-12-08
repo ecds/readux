@@ -125,11 +125,11 @@
                         <div class="date-range-filter-fields">
                             <div class="date-range-filter-field">
                                 <label for="id_start_year" class="date-range-filter-label">{{ form.start_date.label }}</label>
-                                <select id="id_start_year" name="start_date" aria-label="Filter by start year published"></select>
+                                <select id="id_start_year" name="start_date" aria-label="Published from year"></select>
                             </div>
                             <div class="date-range-filter-field">
                                 <label for="id_end_year" class="date-range-filter-label">{{ form.end_date.label }}</label>
-                                <select id="id_end_year" name="end_date" aria-label="Filter by end year published"></select>
+                                <select id="id_end_year" name="end_date" aria-label="Published to year"></select>
                             </div>
                         </div>
                         {% if date_range_has_bce %}
@@ -141,16 +141,18 @@
                             type="button"
                             id="reset-date-range"
                             class="date-range-reset-link"
-                            hidden
+                            {% if not request.GET.start_date and not request.GET.end_date %}hidden{% endif %}
                         >Reset Date Range</button>
+                        {% else %}
+                        <p class="date-range-empty-note" role="status">
+                            No matching volumes have a published date.
+                        </p>
                         {% endif %}
                         {% if undated_volume_count %}
-                        {# Marker so the server can tell a deliberate uncheck from "never touched"; checkbox is checked by default. #}
-                        <input type="hidden" name="undated_choice_made" value="1"/>
                         <div class="date-range-filter-label uk-flex uk-flex-middle date-range-undated-toggle">
-                            <input type="checkbox" name="include_undated" id="id_include_undated" class="uk-checkbox uk-margin-small-right"{% if include_undated_checked %} checked{% endif %}/>
-                            <label for="id_include_undated">
-                                {{ form.include_undated.label }}
+                            <input type="checkbox" name="hide_undated" id="id_hide_undated" class="uk-checkbox uk-margin-small-right"{% if hide_undated_checked %} checked{% endif %}/>
+                            <label for="id_hide_undated">
+                                {{ form.hide_undated.label }}
                                 <span class="date-range-undated-count">({{ undated_volume_count }} volume{{ undated_volume_count|pluralize }} with no recorded date)</span>
                             </label>
                         </div>
@@ -178,8 +180,14 @@
             <div class="uk-width-expand@m uk-padding-remove">
                 <div uk-grid class="uk-flex uk-flex-between uk-margin-small-bottom">
                     <div class="sui-item-heading" >{{ volumes.count }} result{{ volumes.count|pluralize }}</div>
-                    <div class="sui-item-heading">{% include "snippets/pagination.html" %}</div>
+                    <div class="sui-item-heading">{% if page_obj.paginator.num_pages > 1 %}{% include "snippets/pagination.html" %}{% endif %}</div>
                 </div>
+                {% if not volumes.count and hide_undated_checked and undated_volume_count %}
+                    <p class="search-hidden-undated-note" role="status">
+                        {{ undated_volume_count }} volume{{ undated_volume_count|pluralize }} with no published date {{ undated_volume_count|pluralize:"is,are" }} hidden.
+                        <button type="button" id="show-undated">Show {{ undated_volume_count|pluralize:"it,them" }}</button>
+                    </p>
+                {% endif %}
                 {% with view_mode=form.display.value|default:'list' %}
                     {% if view_mode == 'grid' %}
                         <section class="thumbnail-view uk-margin-remove">
@@ -193,9 +201,11 @@
                         </ul>
                     {% endif %}
                 {% endwith %}
+                {% if page_obj.paginator.num_pages > 1 %}
                 <div class="uk-margin-bottom uk-margin-top sui-item-heading">
                     {% include "snippets/pagination.html" %}
                 </div>
+                {% endif %}
             </div>
 
         </div>

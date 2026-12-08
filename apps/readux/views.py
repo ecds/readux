@@ -505,16 +505,12 @@ class VolumeSearchView(ListView, FormMixin):
         undated = getattr(in_scope, "undated", None) if in_scope else None
         context_data["undated_volume_count"] = getattr(undated, "doc_count", 0) if undated else 0
 
-        # "Show volumes without a published date" is checked by default. A bare
-        # checkbox can't tell "never touched" from "deliberately unchecked"
-        # (both submit nothing), so the date-filter form carries a hidden
-        # `undated_choice_made` marker. Checked unless the form was submitted
-        # (marker present) with the box off. Kept in sync with exclude_undated in
-        # get_queryset so the UI and the results always agree.
-        undated_choice_made = "undated_choice_made" in self.request.GET
-        context_data["include_undated_checked"] = (
-            not undated_choice_made
-            or self.request.GET.get("include_undated") == "on"
+        # "Hide volumes without a published date" is unchecked by default, so a
+        # missing parameter and an unchecked box both mean "include undated".
+        # Kept in sync with exclude_undated in get_queryset so the UI and the
+        # results always agree.
+        context_data["hide_undated_checked"] = bool(
+            self.request.GET.get("hide_undated")
         )
 
         # Each hit's thumbnail comes from its indexed start_canvas
@@ -658,18 +654,9 @@ class VolumeSearchView(ListView, FormMixin):
         # Using the opposite bound for each filter handles null bounds gracefully —
         # if date_earliest is null we can't exclude the document from an end_date filter,
         # and if date_latest is null we can't confirm it falls after a start_date.
-        # "Show volumes without a published date" (include_undated) is checked by
-        # default in the UI, and is an independent filter — not just a modifier on
-        # the date range. Undated volumes are dropped only when the user actually
-        # submitted the date-filter form (hidden `undated_choice_made` marker)
-        # with the box unchecked. Keyed on the marker rather than bool(GET) so an
-        # ordinary keyword search (or a shared link) doesn't silently exclude
-        # undated — it stays included by default, matching the checked box
-        # (see include_undated_checked in get_context_data).
-        exclude_undated = (
-            "undated_choice_made" in self.request.GET
-            and not form_data.get("include_undated")
-        )
+        # Undated volumes are included by default. They are dropped only when the
+        # user ticks "Hide volumes without a published date" (hide_undated).
+        exclude_undated = bool(form_data.get("hide_undated"))
 
         min_date_filter = form_data.get("start_date")
         max_date_filter = form_data.get("end_date") or ""

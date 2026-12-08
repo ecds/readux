@@ -68,6 +68,15 @@ window.addEventListener("DOMContentLoaded", () => {
         resetDateRangeButton.addEventListener("click", resetDateRange);
     }
 
+    // "Show them" link on the empty-results note: untick "hide undated" and search
+    const showUndatedButton = document.getElementById("show-undated");
+    if (showUndatedButton && hideUndatedCheckbox) {
+        showUndatedButton.addEventListener("click", () => {
+            hideUndatedCheckbox.checked = false;
+            form.submit();
+        });
+    }
+
     // Add reset filters event listener
     allFilters = document.querySelectorAll("#search-filters select");
     document.querySelectorAll("button.reset-filters").forEach(button => {

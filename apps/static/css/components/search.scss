@@ -161,6 +161,16 @@ form#search-form {
     }
   }
 
+  .date-range-empty-note {
+    margin: 0;
+    padding: 0.5rem 0.6rem;
+    font-size: .8rem;
+    line-height: 1.4;
+    color: $rx-color-dark-charcoal;
+    background: $rx-color-faded-mint;
+    border-radius: 3px;
+  }
+
   .date-range-bce-note {
     margin: 0.5rem 0 0;
     padding: 0.5rem 0.6rem;
@@ -189,6 +199,27 @@ form#search-form {
     font-size: .7rem;
     color: $rx-color-dark-charcoal;
     opacity: 0.7;
+  }
+}
+
+// Note above an empty result list when "hide undated" removed every volume
+.search-hidden-undated-note {
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.8rem;
+  font-size: .9rem;
+  line-height: 1.4;
+  color: $rx-color-dark-charcoal;
+  background: $rx-color-faded-mint;
+  border-radius: 3px;
+
+  button {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+    color: $rx-color-midnight-blue;
+    text-decoration: underline;
+    cursor: pointer;
   }
 }
 

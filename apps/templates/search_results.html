@@ -143,6 +143,10 @@
                             class="date-range-reset-link"
                             {% if not request.GET.start_date and not request.GET.end_date %}hidden{% endif %}
                         >Reset Date Range</button>
+                        {% else %}
+                        <p class="date-range-empty-note" role="status">
+                            No matching volumes have a published date.
+                        </p>
                         {% endif %}
                         {% if undated_volume_count %}
                         <div class="date-range-filter-label uk-flex uk-flex-middle date-range-undated-toggle">
@@ -176,8 +180,14 @@
             <div class="uk-width-expand@m uk-padding-remove">
                 <div uk-grid class="uk-flex uk-flex-between uk-margin-small-bottom">
                     <div class="sui-item-heading" >{{ volumes.count }} result{{ volumes.count|pluralize }}</div>
-                    <div class="sui-item-heading">{% include "snippets/pagination.html" %}</div>
+                    <div class="sui-item-heading">{% if page_obj.paginator.num_pages > 1 %}{% include "snippets/pagination.html" %}{% endif %}</div>
                 </div>
+                {% if not volumes.count and hide_undated_checked and undated_volume_count %}
+                    <p class="search-hidden-undated-note" role="status">
+                        {{ undated_volume_count }} volume{{ undated_volume_count|pluralize }} with no published date {{ undated_volume_count|pluralize:"is,are" }} hidden.
+                        <button type="button" id="show-undated">Show {{ undated_volume_count|pluralize:"it,them" }}</button>
+                    </p>
+                {% endif %}
                 {% with view_mode=form.display.value|default:'list' %}
                     {% if view_mode == 'grid' %}
                         <section class="thumbnail-view uk-margin-remove">
@@ -191,9 +201,11 @@
                         </ul>
                     {% endif %}
                 {% endwith %}
+                {% if page_obj.paginator.num_pages > 1 %}
                 <div class="uk-margin-bottom uk-margin-top sui-item-heading">
                     {% include "snippets/pagination.html" %}
                 </div>
+                {% endif %}
             </div>
 
         </div>

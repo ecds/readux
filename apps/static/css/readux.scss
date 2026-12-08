@@ -46,11 +46,10 @@ html, body {
 
 main { flex-grow: 1; }
 
-/* Home page navigation: light text/icons over a dark scrim so the text keeps
-   sufficient contrast (a scrim WAVE can detect, since the hero background is an
-   image the checker cannot evaluate). */
+/* Home page navigation: light text/icons over the dark .overlay scrim (see
+   below). No background of its own: the nav is in the page flow now, so a
+   background here would show as a second, darker bar stacked on the overlay. */
 .home-nav {
-  background-color: rgba($rx-color-midnight-blue, 0.85);
   nav { background-color: transparent !important; }
   a, .brand-logo, .brand-tagline { color: $color-white !important; }
   svg line, svg path, svg circle, svg polygon, svg polyline, svg rect {
@@ -86,7 +85,10 @@ main { flex-grow: 1; }
    already provides the scrim over the hero image. Giving .hero its own
    background would double-stack with .overlay and make the hero area visibly
    more opaque than the surrounding .home-nav / .overlay-only regions. */
-.hero { padding-top: 15vh; padding-bottom: 2rem; color: $color-white; }
+/* The nav sits in the normal page flow just above the hero (see
+   .home-nav .uk-navbar-container below), so the hero simply starts underneath
+   it, however tall the nav gets when its menu wraps at high zoom levels. */
+.hero { padding-top: 3rem; padding-bottom: 2rem; color: $color-white; }
 .uk-container h2 { margin-bottom: 0.35rem;}
 
 /* Utilities */
@@ -95,6 +97,9 @@ main { flex-grow: 1; }
 
 /* Make nav z-order above content when overlayed */
 .uk-navbar-container { z-index: 10; position: absolute; width: 100%; }
+/* On the homepage the nav is part of the flow (not overlaid), so the hero below
+   it is pushed down by however tall the nav is. */
+.home-nav .uk-navbar-container { position: relative; }
 
 /* -------------------------------------------------------------------------- */
 /* 3) GLOBAL LINKS & INTERACTIVE                                              */
@@ -341,7 +346,21 @@ em { color: inherit !important; }
 .video-section { position: relative; text-align: center; color: $color-white; }
 .video-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%; cursor: pointer; z-index: 2; h2 { margin-bottom: 10px; font-size: 2em; } .play-icon { font-size: 48px; margin-bottom: 10px; } p { max-width: 600px; margin: 0 auto; } }
 .video-container { position: relative; width: 100%; padding-bottom: 56.25%; background: $color-black; }
-.video-thumbnail, iframe, .transparent-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Scoped to the homepage video: this used to match every iframe on the site, so
+   a video embedded in page content (e.g. /about/) was pulled out of the flow and
+   stretched over the whole text column, covering the paragraphs. */
+.video-thumbnail, .video-container iframe, .transparent-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Videos embedded in page content stay in the flow and scale with the column
+   (at any zoom level). Embeds already wrapped in .responsive-object (see
+   components/wagtail.scss) size themselves, so leave those alone. */
+.content-page :not(.responsive-object) > iframe {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
 .video-thumbnail { object-fit: cover; }
 .transparent-overlay { background-color: rgba($color-black, 0.5); z-index: 1; }
 // iframe { display: none; }

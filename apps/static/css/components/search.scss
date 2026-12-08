@@ -98,6 +98,22 @@ form#search-form {
 
 }
 
+// The filter dropdowns are plain <select>s until search.js turns them into
+// selectize controls (it adds the .selectized class), which only happens
+// after the page has been parsed. Without this, the unstyled native selects
+// (and the still-empty year selects) flash on every page load. Keep them
+// invisible, at the height of the selectize control (36px), until then.
+// (prefixed with #search-filters so this outranks "select[multiple]" below)
+#search-filters #id_collection:not(.selectized),
+#search-filters #id_author:not(.selectized),
+#search-filters #id_language:not(.selectized),
+#search-filters #id_start_year:not(.selectized),
+#search-filters #id_end_year:not(.selectized),
+#search-filters select.custom-search-selectize:not(.selectized) {
+  visibility: hidden;
+  height: 36px;
+}
+
 #date-range-filter {
   margin-top: 0.5rem;
 

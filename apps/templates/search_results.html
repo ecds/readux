@@ -125,11 +125,11 @@
                         <div class="date-range-filter-fields">
                             <div class="date-range-filter-field">
                                 <label for="id_start_year" class="date-range-filter-label">{{ form.start_date.label }}</label>
-                                <select id="id_start_year" name="start_date" aria-label="Filter by start year published"></select>
+                                <select id="id_start_year" name="start_date" aria-label="Published from year"></select>
                             </div>
                             <div class="date-range-filter-field">
                                 <label for="id_end_year" class="date-range-filter-label">{{ form.end_date.label }}</label>
-                                <select id="id_end_year" name="end_date" aria-label="Filter by end year published"></select>
+                                <select id="id_end_year" name="end_date" aria-label="Published to year"></select>
                             </div>
                         </div>
                         {% if date_range_has_bce %}
@@ -141,16 +141,14 @@
                             type="button"
                             id="reset-date-range"
                             class="date-range-reset-link"
-                            hidden
+                            {% if not request.GET.start_date and not request.GET.end_date %}hidden{% endif %}
                         >Reset Date Range</button>
                         {% endif %}
                         {% if undated_volume_count %}
-                        {# Marker so the server can tell a deliberate uncheck from "never touched"; checkbox is checked by default. #}
-                        <input type="hidden" name="undated_choice_made" value="1"/>
                         <div class="date-range-filter-label uk-flex uk-flex-middle date-range-undated-toggle">
-                            <input type="checkbox" name="include_undated" id="id_include_undated" class="uk-checkbox uk-margin-small-right"{% if include_undated_checked %} checked{% endif %}/>
-                            <label for="id_include_undated">
-                                {{ form.include_undated.label }}
+                            <input type="checkbox" name="hide_undated" id="id_hide_undated" class="uk-checkbox uk-margin-small-right"{% if hide_undated_checked %} checked{% endif %}/>
+                            <label for="id_hide_undated">
+                                {{ form.hide_undated.label }}
                                 <span class="date-range-undated-count">({{ undated_volume_count }} volume{{ undated_volume_count|pluralize }} with no recorded date)</span>
                             </label>
                         </div>

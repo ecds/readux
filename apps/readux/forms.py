@@ -152,7 +152,7 @@ class ManifestSearchForm(forms.Form):
         ),
     )
     start_date = MinMaxDateField(
-        label="Start date",
+        label="From year",
         required=False,
         widget=MinMaxDateInput(
             attrs={
@@ -162,15 +162,15 @@ class ManifestSearchForm(forms.Form):
         ),
     )
     end_date = MinMaxDateField(
-        label="End date",
+        label="To year",
         required=False,
         widget=MinMaxDateInput(
             attrs={"type": "date"},
             format="%Y-%m-%d",
         ),
     )
-    include_undated = forms.BooleanField(
-        label="Show volumes without a published date",
+    hide_undated = forms.BooleanField(
+        label="Hide volumes without a published date",
         required=False,
         widget=forms.CheckboxInput(attrs={"class": "uk-checkbox"}),
     )

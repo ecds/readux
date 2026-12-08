@@ -1,0 +1,49 @@
+{# Renders every field of an allauth form using the same markup as account/login.html and the login modal. Expects `form`. #}
+{% if form.non_field_errors %}
+  <div class="uk-alert-danger" uk-alert>
+    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+  </div>
+{% endif %}
+
+{% for field in form %}
+  {% if field.is_hidden %}
+    {{ field }}
+  {% else %}
+    <div class="uk-margin">
+      {% if field.field.widget.input_type == 'checkbox' %}
+        <label class="uk-flex uk-flex-top" style="gap: 0.5rem;" for="{{ field.id_for_label }}">
+          <input
+            id="{{ field.id_for_label }}"
+            name="{{ field.html_name }}"
+            type="checkbox"
+            class="uk-checkbox uk-flex-none uk-margin-small-top{% if field.errors %} uk-form-danger{% endif %}"
+            {% if field.value %}checked{% endif %}
+            {% if field.field.required %}required{% endif %}
+          />
+          <span class="uk-text-small">{{ field.label }}</span>
+        </label>
+      {% else %}
+        <label class="uk-form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        <div class="uk-form-controls">
+          <input
+            id="{{ field.id_for_label }}"
+            name="{{ field.html_name }}"
+            type="{{ field.field.widget.input_type }}"
+            class="uk-input{% if field.errors %} uk-form-danger{% endif %}"
+            {% if field.value != None and field.field.widget.input_type != 'password' %}value="{{ field.value }}"{% endif %}
+            {% if field.field.required %}required{% endif %}
+            {% if field.field.max_length %}maxlength="{{ field.field.max_length }}"{% endif %}
+            placeholder="{{ field.label }}"
+            autocomplete="{{ field.field.widget.attrs.autocomplete|default:field.html_name }}"
+          />
+        </div>
+      {% endif %}
+      {% if field.help_text %}
+        <p class="uk-text-small uk-text-muted uk-margin-small-top">{{ field.help_text }}</p>
+      {% endif %}
+      {% for error in field.errors %}
+        <p class="uk-text-danger uk-text-small uk-margin-small-top">{{ error }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endfor %}

@@ -3,6 +3,7 @@
 import random
 import string
 from unittest.mock import Mock, call, patch
+from django.http import QueryDict
 from apps.readux import forms
 
 
@@ -30,6 +31,16 @@ class TestFacetedMultipleChoiceField:
         truncated = f"{random_100_chars[0:41]}…"
         assert (random_100_chars, f"{truncated} (120)") in facetfield.choices
 
+    def test_populate_from_buckets_keeps_selected_values(self):
+        """A selected value with no bucket stays available with a count of 0"""
+        facetfield = forms.FacetedMultipleChoiceField()
+        fake_buckets = [{"key": "fake2", "doc_count": 12}]
+        facetfield.populate_from_buckets(buckets=fake_buckets, selected=["fake1", "fake2"])
+        assert ("fake1", "fake1 (0)") in facetfield.choices
+        # a selected value that already has a bucket is not duplicated
+        assert [key for key, _ in facetfield.choices].count("fake2") == 1
+        assert ("fake2", "fake2 (12)") in facetfield.choices
+
 
 class TestManifestSearchForm:
     """Tests for search form custom methods"""
@@ -47,7 +58,19 @@ class TestManifestSearchForm:
             "example_field": fake_buckets
         }
         form.set_facets(facets=facets)
-        example_field.populate_from_buckets.assert_called_with(fake_buckets)
+        # unbound form: no selected values
+        example_field.populate_from_buckets.assert_called_with(fake_buckets, [])
+
+    def test_set_facets_passes_selected_values(self):
+        """Should pass the values chosen in the submitted data along with the buckets"""
+        form = forms.ManifestSearchForm(data=QueryDict("example_field=fake1&example_field=gone"))
+        example_field = Mock()
+        fake_buckets = [{"key": "fake1", "doc_count": 3}]
+        form.fields = {"example_field": example_field}
+        form.set_facets(facets={"example_field": fake_buckets})
+        example_field.populate_from_buckets.assert_called_with(
+            fake_buckets, ["fake1", "gone"]
+        )
 
     @patch("apps.readux.forms.MinMaxDateField.set_initial")
     def test_set_date(self, mock_set_initial):

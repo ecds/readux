@@ -710,11 +710,24 @@ class AnnotationTests(TestCase):
         assert context["volumes"][0].pid == descrizione.pid
         assert context["volumes"][1].pid == vol2.pid
 
-    def test_volume_detail_view(self):
-        """Test"""
-        url = reverse("volume", kwargs={"volume": self.manifest.pid})
-        response = self.client.get(url)
-        assert response.context_data["volume"] == self.manifest
+    def test_volume_urls_redirect_to_page_all(self):
+        """Every other form of a volume's URL redirects to its page/all view."""
+        pid = self.manifest.pid
+        canonical = f"/volume/{pid}/page/all"
+        assert reverse("volume", kwargs={"volume": pid}) == f"/volume/{pid}"
+        for path in (
+            f"/volume/{pid}",
+            f"/volume/{pid}/",
+            f"/volume/{pid}/page",
+            f"/volume/{pid}/page/",
+            f"/volume/{pid}/page/all/",
+        ):
+            response = self.client.get(path)
+            assert response.status_code == 301, path
+            assert response["Location"] == canonical, path
+        response = self.client.get(f"/volume/{pid}/?q=hymn")
+        assert response["Location"] == f"{canonical}?q=hymn"
+        assert self.client.get(canonical).status_code == 200
 
     def test_export_options_view(self):
         """Test"""

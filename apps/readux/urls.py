@@ -2,14 +2,25 @@
 
 from django.urls import path
 from django.contrib.staticfiles.urls import staticfiles_urlpatterns
+from django.views.generic import RedirectView
 from . import views, annotations
 from .search import SearchManifestCanvas
+
+to_volumeall = RedirectView.as_view(
+    pattern_name="volumeall", permanent=True, query_string=True
+)
 
 urlpatterns = [
     path(
         "collection/<collection>/", views.CollectionDetail.as_view(), name="collection"
     ),
-    path("volume/<volume>", views.VolumeDetail.as_view(), name="volume"),
+    # The volume's canonical page is page/all; these other forms redirect
+    # there. "volume" is still reversed by templates as the volume's base URL.
+    path("volume/<volume>", to_volumeall, name="volume"),
+    path("volume/<volume>/", to_volumeall),
+    path("volume/<volume>/page", to_volumeall),
+    path("volume/<volume>/page/", to_volumeall),
+    path("volume/<volume>/page/all/", to_volumeall),
     path("volume/<volume>/page/all", views.PageDetail.as_view(), name="volumeall"),
     # url for page altered to prevent conflict with Wagtail
     # TODO: find another way to resolve this conflict

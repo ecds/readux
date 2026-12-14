@@ -98,7 +98,7 @@ class ManifestTests(TestCase):
         )
 
     def test_absolute_url(self):
-        assert Manifest.objects.all().first().get_absolute_url() == "%s/volume/%s" % (
+        assert Manifest.objects.all().first().get_absolute_url() == "%s/volume/%s/page/all" % (
             settings.HOSTNAME,
             Manifest.objects.all().first().pid,
         )

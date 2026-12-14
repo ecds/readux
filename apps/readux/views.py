@@ -138,17 +138,6 @@ class CollectionDetail(DetailView, FormMixin):
         return context
 
 
-class VolumeDetail(TemplateView):
-    """Django Template View for :class:`apps.iiif.manifest.models.Manifest`"""
-
-    template_name = "volume.html"
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["volume"] = Manifest.objects.filter(pid=kwargs["volume"]).first()
-        return context
-
-
 # FIXME: What is this used for? The template does not exist.
 class AnnotationCount(TemplateView):
     """Django Template View for :class:`apps.readux.models.UserAnnotation`"""

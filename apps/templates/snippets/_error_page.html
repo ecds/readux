@@ -1,0 +1,27 @@
+{% comment %}
+  Standard error page body. Built only from existing Readux and UIkit styles,
+  so it needs no stylesheet of its own.
+
+  Usage:
+    {% include "snippets/_error_page.html" with code="404" title="Page not found" message="..." %}
+
+  Optional: show_search=False hides the search box.
+{% endcomment %}
+<section class="uk-section">
+  <div class="uk-container uk-container-small">
+    <div class="column uk-padding-large">
+      <p class="uk-heading-2xlarge uk-text-muted uk-margin-remove" aria-hidden="true">{{ code }}</p>
+      <h1 class="rx-title uk-margin-small-top">{{ title }}</h1>
+      <p class="page-text-lead uk-margin-small-top">{{ message }}</p>
+
+      {% if show_search != False %}
+        {% include "snippets/_search_box.html" %}
+      {% endif %}
+
+      <div class="uk-grid-small uk-flex-center uk-child-width-auto" uk-grid>
+        <div><a class="uk-button uk-button-primary" href="/">Back to home</a></div>
+        <div><a class="uk-button uk-button-default" href="{% url 'search' %}">Browse the library</a></div>
+      </div>
+    </div>
+  </div>
+</section>

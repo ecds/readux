@@ -30,3 +30,18 @@ CACHES = {
     }
 }
 
+
+# A second database for tests that copy rows between Readux databases
+# (import_manifest). Its tables are built from the models rather than by
+# migrating: Wagtail's data migrations ignore the alias and would write to
+# the default database.
+DATABASES = {
+    **DATABASES,
+    "copy_target": {
+        **DATABASES["default"],
+        "NAME": f"{DATABASES['default']['NAME']}_copy_target",
+        # Otherwise every test request would open a transaction on it.
+        "ATOMIC_REQUESTS": False,
+        "TEST": {"MIGRATE": False},
+    },
+}

@@ -20,9 +20,12 @@
 {% endblock %}
 
 {% block nav %}
+{# On "/" the nav is rendered inside .content below, in the normal page flow, so the hero always starts under it. #}
+{% if request.path != '/' %}
 <div class="home-nav">
   {% include '_home/_nav.html' %}
 </div>
+{% endif %}
 {% endblock nav %}
 
 {% block content %}
@@ -34,6 +37,9 @@
   {% endif %} >
   <div class="overlay"></div>
   <div class="content">
+      <div class="home-nav">
+        {% include '_home/_nav.html' %}
+      </div>
       {% include '_home/_hero.html' %}
       {% if page.featured_story_title and page.featured_story_url %}
         {% include '_home/_featured_story.html' %}

@@ -221,10 +221,9 @@ class TestVolumeSearchView(ESTestCase, TestCase):
         assert response.hits.total["value"] == 1
 
     def test_get_queryset_undated_included_by_default(self):
-        """Volumes with no published date are included by default (the "show
-        volumes without a published date" box is checked by default). They are
-        excluded only when the date-filter form was submitted (the hidden
-        undated_choice_made marker is present) with the box left unchecked."""
+        """Volumes with no published date are included by default. They are
+        excluded only when the "hide volumes without a published date" box is
+        ticked (hide_undated is sent)."""
         undated = Manifest(
             pid="uniquepid-undated",
             label="undated volume",
@@ -242,34 +241,26 @@ class TestVolumeSearchView(ESTestCase, TestCase):
             response = volume_search_view.get_queryset().execute(ignore_cache=True)
             return {hit["pid"] for hit in response.hits}, response.hits.total["value"]
 
-        # Date filter active but the form wasn't submitted (no marker) — e.g. a
-        # shared link: undated volumes are INCLUDED by default.
-        pids, _ = pids_for({"start_date": "2020-01-01", "end_date": "2024-01-01"})
+        # Date filter active, box not ticked: undated volumes are INCLUDED
+        # alongside the date matches.
+        pids, total = pids_for({"start_date": "2020-01-01", "end_date": "2024-01-01"})
+        assert total == 3
         assert undated.pid in pids
 
-        # Form submitted with the box left unchecked (marker present,
-        # include_undated absent): undated volumes are EXCLUDED.
+        # Box ticked (hide_undated=on): undated volumes are EXCLUDED.
         pids, total = pids_for(
             {
                 "start_date": "2020-01-01",
                 "end_date": "2024-01-01",
-                "undated_choice_made": "1",
+                "hide_undated": "on",
             }
         )
         assert total == 2
         assert undated.pid not in pids
 
-        # Box checked (include_undated=on): included alongside the date matches.
-        pids, total = pids_for(
-            {
-                "start_date": "2020-01-01",
-                "end_date": "2024-01-01",
-                "undated_choice_made": "1",
-                "include_undated": "on",
-            }
-        )
-        assert total == 3
-        assert undated.pid in pids
+        # Box ticked with no date range: only volumes with a date remain.
+        pids, _ = pids_for({"hide_undated": "on"})
+        assert undated.pid not in pids
 
         # Bare landing with no query params: included by default.
         pids, _ = pids_for({})

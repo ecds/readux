@@ -31,9 +31,13 @@ class FacetedMultipleChoiceField(forms.MultipleChoiceField):
 
     # adapted from Princeton-CDH/geniza project https://github.com/Princeton-CDH/geniza/
 
-    def populate_from_buckets(self, buckets):
-        """Populate the field choices from the buckets returned by Elasticsearch."""
-        self.choices = (
+    def populate_from_buckets(self, buckets, selected=()):
+        """Populate the field choices from the buckets returned by Elasticsearch.
+
+        Values in ``selected`` that have no bucket (e.g. because another filter
+        left no matching volumes) are kept as choices with a count of 0, so a
+        filter the user chose never silently disappears from the form."""
+        choices = [
             (
                 bucket["key"],
                 f'{truncatechars(bucket["key"], 42) if len(bucket["key"]) > 0 else "None"} ({bucket["doc_count"]})',
@@ -41,7 +45,12 @@ class FacetedMultipleChoiceField(forms.MultipleChoiceField):
             for bucket in sorted(
                 buckets, key=lambda b: -b["doc_count"]
             )  # sort choices by count
-        )
+        ]
+        present = {key for key, _ in choices}
+        for value in selected:
+            if value not in present:
+                choices.append((value, f"{truncatechars(value, 42)} (0)"))
+        self.choices = choices
 
     def valid_value(self, value):
         """failsafe for chosen but unloaded facet"""
@@ -152,7 +161,7 @@ class ManifestSearchForm(forms.Form):
         ),
     )
     start_date = MinMaxDateField(
-        label="Start date",
+        label="From year",
         required=False,
         widget=MinMaxDateInput(
             attrs={
@@ -162,15 +171,15 @@ class ManifestSearchForm(forms.Form):
         ),
     )
     end_date = MinMaxDateField(
-        label="End date",
+        label="To year",
         required=False,
         widget=MinMaxDateInput(
             attrs={"type": "date"},
             format="%Y-%m-%d",
         ),
     )
-    include_undated = forms.BooleanField(
-        label="Show volumes without a published date",
+    hide_undated = forms.BooleanField(
+        label="Hide volumes without a published date",
         required=False,
         widget=forms.CheckboxInput(attrs={"class": "uk-checkbox"}),
     )
@@ -207,13 +216,13 @@ class ManifestSearchForm(forms.Form):
     def set_facets(self, facets):
         """Use facets from Elasticsearch to populate form fields"""
         for name, buckets in facets.items():
-            if name in self.fields:
+            field_name = name if name in self.fields else name.casefold().replace(" ", "_")
+            if field_name in self.fields:
                 # Assumes that name passed in the view's facets list matches form field name
-                self.fields[name].populate_from_buckets(buckets)
-            elif name.casefold().replace(" ", "_") in self.fields:
-                self.fields[name.casefold().replace(" ", "_")].populate_from_buckets(
-                    buckets
+                selected = (
+                    self.data.getlist(field_name) if hasattr(self.data, "getlist") else []
                 )
+                self.fields[field_name].populate_from_buckets(buckets, selected)
 
     def set_date(self, min_date, max_date):
         """Use min and max aggregations from Elasticsearch to populate date range fields.

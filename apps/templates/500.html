@@ -1,13 +1,35 @@
-{% extends "base.html" %}
-
-{% block title %}Server Error{% endblock %}
-
-{% block content %}
-<h1>Ooops!!! 500</h1>
-
-<h3>Looks like something went wrong!</h3>
-
-<p>We track these errors automatically, but if the problem persists feel free to contact us. In the meantime, try refreshing.</p>
-{% endblock content %}
-
-
+{% comment %}
+  Standalone on purpose. Django renders this page without a request, and
+  whatever broke may break base.html, its menus or the stylesheets too. Don't
+  extend another template, or use tags that need the request or the database.
+{% endcomment %}<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Server error</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 4rem 1.5rem;
+        background: #fff;
+        color: #333;
+        font: 1.125rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        text-align: center;
+      }
+      main { max-width: 38rem; margin: 0 auto; }
+      .code { margin: 0; color: #767676; font-size: 5rem; line-height: 1; }
+      h1 { margin: 1rem 0; font-size: 2rem; line-height: 1.25; }
+      a { color: inherit; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="code" aria-hidden="true">500</p>
+      <h1>Something went wrong</h1>
+      <p>The problem is on our end. Try refreshing the page, and if it keeps happening, please contact us.</p>
+      <p><a href="/">Back to home</a></p>
+    </main>
+  </body>
+</html>

@@ -3,7 +3,8 @@
 import re
 from os import path
 from urllib.parse import urlencode
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404
 from django.views.generic import ListView
 from django.views.generic.base import TemplateView, View
 from django.views.generic.detail import DetailView
@@ -191,12 +192,15 @@ class PageDetail(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        manifest = Manifest.objects.get(pid=kwargs["volume"])
+        manifest = get_object_or_404(Manifest, pid=kwargs["volume"])
         is_all = "page" not in kwargs
         if not is_all:
             canvas = Canvas.objects.filter(pid=kwargs["page"]).first()
         else:
             canvas = manifest.canvas_set.all().first()
+        # No such page, or a volume with no pages at all.
+        if canvas is None:
+            raise Http404("Page not found")
         context["is_all"] = is_all
         context["page"] = canvas
         context["volume"] = manifest

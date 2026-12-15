@@ -1,9 +1,18 @@
 {% extends "base.html" %}
+{% load sass_tags %}
 
-{% block title %}Page not found{% endblock %}
+{% block title %}Page not found | {{ request.site.name }}{% endblock title %}
+
+{# Same assets as the other content pages (see cms/base.html) #}
+{% block extra_css %}
+  <link type="text/css" href="{% sass_src 'css/components/login.scss' %}" rel="stylesheet" />
+  <link type="text/css" href="{% sass_src 'css/components/menu-inverse.scss' %}" rel="stylesheet" />
+{% endblock extra_css %}
+
+{% block nav %}
+  {% include "_home/_nav.html" %}
+{% endblock nav %}
 
 {% block content %}
-<h1>Page not found</h1>
-
-<p>This is not the page you were looking for.</p>
+  {% include "snippets/_error_page.html" with code="404" title="We seem to have lost our place" message="We checked the margins, the index and every annotation, and this page is nowhere to be found. Try the menu above, search the library, or head back home to pick up where you left off." %}
 {% endblock content %}

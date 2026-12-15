@@ -79,17 +79,14 @@
             </fieldset>
         </div>
 
+        {% include "snippets/_active_filters.html" %}
+
         <div uk-grid id="search-grid" class="uk-margin-remove">
             <div
                 class="uk-width-1-4@m uk-padding-remove-left"
                 id="search-filters"
             >
 
-                <fieldset class="uk-align-center uk-text-center uk-margin-remove">
-                    <button type="button" class="reset-filters uk-button uk-button-default uk-button-small">Reset</button>
-                    <button class="uk-button uk-button-primary uk-button-small uk-margin-small-left" type="submit">Apply</button>
-                </fieldset>
-                
                 <fieldset class="uk-margin-remove-top uk-margin-small-bottom">
                     <div class="uk-flex uk-flex-between sui-item-heading">
                         <label for="{{ form.collection.id_for_label }}">{{ form.collection.label }}</label>

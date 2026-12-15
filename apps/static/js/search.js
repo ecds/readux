@@ -82,7 +82,120 @@ window.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("button.reset-filters").forEach(button => {
         button.addEventListener("click", resetFilters);
     });
+
+    setUpActiveFilters();
+    setUpFiltersModal();
 });
+
+function setUpFiltersModal() {
+    // In the "Applied filters" modal, selecting a chip queues its removal instead
+    // of reloading the page, so several can be removed in one go. "Apply" then
+    // reloads the search without them; closing the modal any other way discards
+    // the queue. Without JS the chips stay plain links that remove one filter.
+    const modal = document.getElementById("modal-filters");
+    const applyButton = document.getElementById("apply-filter-removal");
+    const clearAll = document.getElementById("modal-clear-all");
+    if (!modal || !applyButton) return;
+    const chips = Array.from(modal.querySelectorAll(".rx-filter-chip[data-param]"));
+    const removed = () => chips.filter((chip) => chip.classList.contains("is-removed"));
+
+    const refresh = () => {
+        const count = removed().length;
+        // Apply only appears once there is something to apply
+        applyButton.hidden = count === 0;
+        applyButton.textContent = count ? `Apply (${count})` : "Apply";
+    };
+    const setRemoved = (chip, isRemoved) => {
+        chip.classList.toggle("is-removed", isRemoved);
+        chip.setAttribute("aria-pressed", isRemoved ? "true" : "false");
+    };
+
+    chips.forEach((chip) => {
+        chip.setAttribute("role", "button");
+        chip.setAttribute("aria-pressed", "false");
+        chip.addEventListener("click", (event) => {
+            event.preventDefault();
+            setRemoved(chip, !chip.classList.contains("is-removed"));
+            refresh();
+        });
+    });
+
+    if (clearAll) {
+        clearAll.addEventListener("click", (event) => {
+            event.preventDefault();
+            chips.forEach((chip) => setRemoved(chip, true));
+            refresh();
+        });
+    }
+
+    applyButton.addEventListener("click", () => {
+        const params = new URLSearchParams(window.location.search);
+        removed().forEach((chip) => {
+            const { param, value } = chip.dataset;
+            const kept = params.getAll(param).filter((v) => v !== value);
+            params.delete(param);
+            kept.forEach((v) => params.append(param, v));
+        });
+        // the result set changes, so the old page number may no longer exist
+        params.delete("page");
+        const query = params.toString();
+        window.location.href = window.location.pathname + (query ? `?${query}` : "");
+    });
+
+    modal.addEventListener("hidden", (event) => {
+        if (event.target !== modal) return;
+        chips.forEach((chip) => setRemoved(chip, false));
+        refresh();
+    });
+}
+
+function setUpActiveFilters() {
+    // Keep the applied-filter chips to two lines. When they do not all fit, end
+    // the second line with "… +N" (N = chips cut off), which opens a modal
+    // listing every one. Without JS the chips are not clamped, so nothing is
+    // ever hidden.
+    const container = document.getElementById("active-filters");
+    if (!container) return;
+    const chips = container.querySelector(".rx-active-filters__chips");
+
+    // "… +N" marker shown after the last visible chip when some are cut off
+    const ellipsis = document.createElement("button");
+    ellipsis.type = "button";
+    ellipsis.className = "rx-filter-more";
+    ellipsis.addEventListener("click", () => UIkit.modal("#modal-filters").show());
+
+    const update = () => {
+        const filterChips = Array.from(chips.querySelectorAll(".rx-filter-chip"));
+        filterChips.forEach((chip) => chip.classList.remove("is-overflow"));
+        ellipsis.remove();
+        container.classList.add("is-clamped");
+
+        if (chips.scrollHeight <= chips.clientHeight + 1) return;
+
+        // An element fits when it ends within the two clamped rows
+        const limit = chips.getBoundingClientRect().top + chips.clientHeight + 1;
+        const fits = (el) => el.getBoundingClientRect().bottom <= limit;
+        const place = (count) => {
+            filterChips.forEach((chip, i) => chip.classList.toggle("is-overflow", i >= count));
+            chips.insertBefore(ellipsis, filterChips[count] || null);
+            const hiddenCount = filterChips.length - count;
+            ellipsis.textContent = `… +${hiddenCount}`;
+            ellipsis.title = `Show all ${filterChips.length} filters`;
+            ellipsis.setAttribute("aria-label", `Show all ${filterChips.length} filters (${hiddenCount} more)`);
+        };
+
+        let visible = filterChips.filter(fits).length;
+        place(visible);
+        // the "…" must not wrap onto a third row: give up chips until it fits
+        while (visible > 0 && !fits(ellipsis)) {
+            visible -= 1;
+            place(visible);
+        }
+    };
+    update();
+    // chips rewrap when the window or the filter column layout changes
+    window.addEventListener("resize", update);
+}
 
 function setUpYearDropdowns() {
     // Prepare the start/end year dropdowns based on available data.

@@ -21,6 +21,7 @@ from apps.readux.forms import AllVolumesForm, ManifestSearchForm
 from apps.export.export import JekyllSiteExport
 from apps.export.forms import JekyllExportForm
 from .models import UserAnnotation
+from .search_filters import build_active_filters
 from ..cms.models import Page, CollectionsPage, VolumesPage
 from ..iiif.kollections.models import Collection
 from ..iiif.canvases.models import Canvas
@@ -450,8 +451,9 @@ class VolumeSearchView(ListView, FormMixin):
         # populate a dict with "buckets" of extant categories for each facet
         facets = {}
         for facet, _ in self.facets:
-            if hasattr(volumes_response.aggregations, facet):
-                aggs = getattr(volumes_response.aggregations, facet)
+            scope = getattr(volumes_response.aggregations, f"{facet}_scope", None)
+            aggs = getattr(getattr(scope, "in_scope", None), "facet_values", None)
+            if aggs is not None:
                 # use "inner" to handle NestedFacet
                 if hasattr(aggs, "inner"):
                     aggs = getattr(aggs, "inner")
@@ -512,6 +514,17 @@ class VolumeSearchView(ListView, FormMixin):
         context_data["hide_undated_checked"] = bool(
             self.request.GET.get("hide_undated")
         )
+
+        # Applied filters, each removable on its own (see search_filters.py)
+        facet_labels = {
+            name: context_data["form"].fields[name].label
+            for name in ["collection", "author", "language", *context_data["CUSTOM_METADATA_KEYS"]]
+            if name in context_data["form"].fields
+        }
+        (
+            context_data["active_filters"],
+            context_data["clear_filters_url"],
+        ) = build_active_filters(self.request.GET, facet_labels, reverse("search"))
 
         # Each hit's thumbnail comes from its indexed start_canvas
         # (ManifestDocument.prepare_start_canvas).
@@ -608,6 +621,13 @@ class VolumeSearchView(ListView, FormMixin):
             q = Q("bool", should=es_queries, must=es_queries_exact)
             volumes = volumes.query(q)
 
+        # The search query before any filter is applied. Facet counts are scoped
+        # from it below, so that each facet can ignore its own filter.
+        base_query = volumes.to_dict().get("query", {"match_all": {}})
+        # Every applied filter by name, so a facet can be counted with all of the
+        # other filters applied but not its own (see "create aggregation buckets").
+        applied_filters = {}
+
         # highlight
         volumes = volumes.highlight_options(
             require_field_match=False,
@@ -619,21 +639,24 @@ class VolumeSearchView(ListView, FormMixin):
         # filter on authors
         author_filter = form_data.get("author") or ""
         if author_filter:
-            volumes = volumes.filter("terms", authors=author_filter)
+            applied_filters["author"] = Q("terms", authors=author_filter)
+            volumes = volumes.filter(applied_filters["author"])
 
         # filter on languages
         language_filter = form_data.get("language") or ""
         if language_filter:
-            volumes = volumes.filter("terms", languages=language_filter)
+            applied_filters["language"] = Q("terms", languages=language_filter)
+            volumes = volumes.filter(applied_filters["language"])
 
         # filter on collections
         collection_filter = form_data.get("collection")
         if collection_filter:
-            volumes = volumes.filter(
+            applied_filters["collection"] = Q(
                 "nested",
                 path="collections",
                 query=Q("terms", **{"collections.label": collection_filter}),
             )
+            volumes = volumes.filter(applied_filters["collection"])
 
         # Capture the query/filter state *before* the date-range filter below is
         # applied — Elasticsearch scopes all non-global aggregations by the final
@@ -675,6 +698,7 @@ class VolumeSearchView(ListView, FormMixin):
             if exclude_undated:
                 # date_range_query already requires the date fields to exist, so
                 # undated volumes are excluded by it.
+                applied_filters["__date__"] = date_range_query
                 volumes = volumes.filter(date_range_query)
             else:
                 # let volumes with no date at all through too, alongside anything
@@ -686,13 +710,14 @@ class VolumeSearchView(ListView, FormMixin):
                         Q("exists", field="date_latest"),
                     ],
                 )
-                volumes = volumes.filter(
-                    Q("bool", should=[date_range_query, undated_query], minimum_should_match=1)
+                applied_filters["__date__"] = Q(
+                    "bool", should=[date_range_query, undated_query], minimum_should_match=1
                 )
+                volumes = volumes.filter(applied_filters["__date__"])
         elif exclude_undated:
             # No date range, but the box is unchecked: keep only volumes that
             # actually have a published date.
-            volumes = volumes.filter(
+            applied_filters["__date__"] = Q(
                 "bool",
                 should=[
                     Q("exists", field="date_earliest"),
@@ -700,6 +725,7 @@ class VolumeSearchView(ListView, FormMixin):
                 ],
                 minimum_should_match=1,
             )
+            volumes = volumes.filter(applied_filters["__date__"])
 
         # filter on custom metadata fields
         if hasattr(settings, "CUSTOM_METADATA") and isinstance(
@@ -713,15 +739,35 @@ class VolumeSearchView(ListView, FormMixin):
                 field_name = key.casefold().replace(" ", "_")
                 meta_filter = form_data.get(field_name) or ""
                 if meta_filter:
-                    volumes = volumes.filter(
+                    # keyed like the facet itself, i.e. by the metadata key
+                    applied_filters[key] = Q(
                         "nested",
                         path="metadata",
                         query=Q("terms", **{f"metadata.{key}": meta_filter}),
                     )
+                    volumes = volumes.filter(applied_filters[key])
 
-        # create aggregation buckets for facet fields
+        # create aggregation buckets for facet fields.
+        # Plain aggregations only see documents that already passed every filter,
+        # so once a language (say) is chosen, the language list would shrink to
+        # just that language and the user could not pick another. Instead each
+        # facet is counted in a "global" bucket (which ignores the request's own
+        # query and filters) re-scoped to the search query plus every applied
+        # filter EXCEPT the facet's own. Other filters still narrow the options;
+        # a facet's own selection never does.
         for facet_name, facet in self.facets:
-            volumes.aggs.bucket(facet_name, facet.get_aggregation())
+            facet_scope = Q(
+                "bool",
+                must=[base_query],
+                filter=[
+                    applied
+                    for name, applied in applied_filters.items()
+                    if name != facet_name
+                ],
+            )
+            volumes.aggs.bucket(f"{facet_name}_scope", "global").bucket(
+                "in_scope", "filter", filter=facet_scope.to_dict()
+            ).bucket("facet_values", facet.get_aggregation())
 
         # get min and max date published values, excluding volumes with no dates.
         # Wrapped in a "global" bucket so it ignores the query context entirely,

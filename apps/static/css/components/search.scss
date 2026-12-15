@@ -263,6 +263,127 @@ form#search-form {
   border: none !important;
 }
 
+// —————————————————————————————————————————————
+// Applied filters (removable chips under the search bar)
+// Same look as the selectize facet chips above.
+// —————————————————————————————————————————————
+$rx-chip-height: 1.75rem;
+$rx-chip-gap: 0.5rem;
+
+.rx-active-filters {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+
+  // Heading and actions line up with the first row of chips
+  .sui-item-heading,
+  &__actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: $rx-chip-height;
+  }
+
+  .sui-item-heading { margin-top: 0; }
+
+  &__chips {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: $rx-chip-gap;
+    min-width: 0;
+  }
+
+  // search.js adds .is-clamped: keep the chips to two lines, the rest are
+  // reached through "Show all filters". Without JS everything stays visible.
+  &.is-clamped &__chips {
+    max-height: calc(#{$rx-chip-height} * 2 + #{$rx-chip-gap});
+    overflow: hidden;
+  }
+
+  // Small screens: heading and actions share a row, chips get the full width
+  // below it instead of being squeezed into a narrow column.
+  @media (max-width: 639px) {
+    flex-wrap: wrap;
+
+    .sui-item-heading { order: 1; }
+    &__actions { order: 2; margin-left: auto; }
+    &__chips { order: 3; flex: 1 1 100%; }
+  }
+}
+
+.rx-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  height: $rx-chip-height;
+  max-width: 100%;
+  padding: 0 0.6rem;
+  border-radius: 3px;
+  background: $rx-color-midnight-blue;
+  color: $color-white;
+  font-size: 0.85rem;
+  text-decoration: none;
+
+  &__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: darken($rx-color-midnight-blue, 10%);
+    color: $color-white;
+    text-decoration: none;
+  }
+}
+
+// Chips cut off by the two-line limit, and the "…" that marks them
+.rx-filter-chip.is-overflow { display: none; }
+
+.rx-filter-more {
+  box-sizing: border-box;
+  height: $rx-chip-height;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 3px;
+  background: $color-white;
+  box-shadow: inset 0 0 0 1px $rx-color-midnight-blue;
+  color: $rx-color-midnight-blue;
+  font-size: 0.85rem;
+  font-weight: bold;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: $rx-color-faded-mint;
+  }
+}
+
+// In the modal there is room for every chip, so never clamp
+#modal-filters .rx-active-filters__chips { max-height: none; overflow: visible; }
+
+// Shaded grey backdrop behind the filters modal
+#modal-filters { background: rgba($rx-color-dark-charcoal, 0.55); }
+
+// In the modal a chip is a toggle: selecting it queues the removal (shown
+// struck through, with an undo icon) until the user chooses Apply.
+.rx-filter-chip__undo { display: none; }
+
+#modal-filters .rx-filter-chip.is-removed {
+  background: $color-white;
+  color: $rx-color-midnight-blue;
+  box-shadow: inset 0 0 0 1px $rx-color-midnight-blue;
+
+  .rx-filter-chip__text { text-decoration: line-through; opacity: 0.7; }
+  .rx-filter-chip__remove { display: none; }
+  .rx-filter-chip__undo { display: inline-flex; }
+}
+
 .selectize-dropdown .active:not(.selected) {
   background-color: $rx-color-faded-mint !important;
 }

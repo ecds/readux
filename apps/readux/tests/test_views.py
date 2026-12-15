@@ -382,9 +382,15 @@ class TestVolumeSearchView(ESTestCase, TestCase):
             response = Mock()
             mock_queryset.return_value.__getitem__.return_value.execute.return_value = response
 
+            # Each facet is counted in its own "<facet>_scope" bucket that ignores the
+            # facet's own filter (see VolumeSearchView.get_queryset), with the buckets
+            # under in_scope.facet_values.
+            def facet_values(name):
+                return getattr(response.aggregations, f"{name}_scope").in_scope.facet_values
+
             # these are not nested facets, so delete "inner" attributes
-            del response.aggregations.language.inner
-            del response.aggregations.author.inner
+            del facet_values("language").inner
+            del facet_values("author").inner
             response.aggregations.date_range_scope.in_scope.undated.doc_count = 5
 
             from datetime import date
@@ -392,10 +398,10 @@ class TestVolumeSearchView(ESTestCase, TestCase):
                 context_data = volume_search_view.get_context_data()
                 mock_set_facets.assert_called_with(
                     {
-                        "language": response.aggregations.language.buckets,
-                        "author": response.aggregations.author.buckets,
+                        "language": facet_values("language").buckets,
+                        "author": facet_values("author").buckets,
                         # collections IS nested, so it should have "inner" attribute
-                        "collections": response.aggregations.collections.inner.buckets,
+                        "collections": facet_values("collections").inner.buckets,
                     }
                 )
                 mock_set_date.assert_called_with("1800-01-01", "2022-12-31")

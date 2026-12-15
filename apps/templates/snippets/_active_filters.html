@@ -1,0 +1,54 @@
+{% comment %}
+  Applied search filters as removable chips, kept to two lines. When they do not
+  fit, search.js ends the second line with "… +N" (N = chips cut off), which
+  opens a modal listing every applied filter. Chips are plain links to the current search minus that one
+  filter, so removal works without JavaScript (the row is then simply not
+  clamped). Expects `active_filters` and `clear_filters_url` from
+  VolumeSearchView.
+{% endcomment %}
+{% if active_filters %}
+  <nav id="active-filters" class="rx-active-filters uk-margin-small-bottom" aria-label="Applied filters">
+    <span class="sui-item-heading uk-margin-remove-top">Filters</span>
+    <div class="rx-active-filters__chips">
+      {% for filter in active_filters %}
+        {% include "snippets/_filter_chip.html" %}
+      {% endfor %}
+    </div>
+    <div class="rx-active-filters__actions">
+      {% if active_filters|length > 1 %}
+        <a class="uk-button uk-button-default uk-button-small" href="{{ clear_filters_url }}">Clear all filters</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <!-- All applied filters -->
+  <div id="modal-filters" uk-modal>
+    <div class="uk-modal-dialog custom-modal uk-padding">
+      <button class="uk-modal-close-default uk-close-large uk-padding-small" type="button" uk-close aria-label="Close"></button>
+      <div class="modal-header">
+        <h2 class="uk-text-large uk-text-bold">Applied filters</h2>
+      </div>
+      <p class="uk-text-muted uk-text-small uk-margin-remove-top">
+        {{ active_filters|length }} filter{{ active_filters|length|pluralize }} applied. Select any you want to remove, then choose Apply.
+      </p>
+      {% regroup active_filters by section as sections %}
+      {% for section in sections %}
+        <div class="uk-margin">
+          <div class="sui-item-heading uk-margin-small-bottom">{{ section.grouper }}</div>
+          <div class="rx-active-filters__chips">
+            {% for filter in section.list %}
+              {% include "snippets/_filter_chip.html" with section=section.grouper modal=True %}
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+      <div class="uk-margin-medium-top uk-flex uk-flex-between uk-flex-middle uk-flex-wrap">
+        <a id="modal-clear-all" class="uk-button uk-button-default" href="{{ clear_filters_url }}">Clear all filters</a>
+        <div>
+          <button class="uk-button uk-button-default uk-modal-close" type="button">Close</button>
+          <button id="apply-filter-removal" class="uk-button uk-button-primary uk-margin-small-left" type="button" hidden>Apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endif %}

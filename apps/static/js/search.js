@@ -88,10 +88,10 @@ window.addEventListener("DOMContentLoaded", () => {
 });
 
 function setUpFiltersModal() {
-    // In the "Applied filters" modal, selecting a chip queues its removal instead
+    // In the "Applied filters" modal, selecting a chip's X queues its removal instead
     // of reloading the page, so several can be removed in one go. "Apply" then
     // reloads the search without them; closing the modal any other way discards
-    // the queue. Without JS the chips stay plain links that remove one filter.
+    // the queue. Without JS each X stays a plain link that removes one filter.
     const modal = document.getElementById("modal-filters");
     const applyButton = document.getElementById("apply-filter-removal");
     const clearAll = document.getElementById("modal-clear-all");
@@ -107,13 +107,16 @@ function setUpFiltersModal() {
     };
     const setRemoved = (chip, isRemoved) => {
         chip.classList.toggle("is-removed", isRemoved);
-        chip.setAttribute("aria-pressed", isRemoved ? "true" : "false");
+        const action = chip.querySelector(".rx-filter-chip__action");
+        action.setAttribute("aria-pressed", isRemoved ? "true" : "false");
+        action.title = isRemoved ? "Keep filter" : "Remove filter";
     };
 
     chips.forEach((chip) => {
-        chip.setAttribute("role", "button");
-        chip.setAttribute("aria-pressed", "false");
-        chip.addEventListener("click", (event) => {
+        const action = chip.querySelector(".rx-filter-chip__action");
+        action.setAttribute("role", "button");
+        action.setAttribute("aria-pressed", "false");
+        action.addEventListener("click", (event) => {
             event.preventDefault();
             setRemoved(chip, !chip.classList.contains("is-removed"));
             refresh();
@@ -135,6 +138,8 @@ function setUpFiltersModal() {
             const kept = params.getAll(param).filter((v) => v !== value);
             params.delete(param);
             kept.forEach((v) => params.append(param, v));
+            // relevance sort needs search terms
+            if (param === "q" && params.get("sort") === "_score") params.delete("sort");
         });
         // the result set changes, so the old page number may no longer exist
         params.delete("page");
@@ -161,7 +166,7 @@ function setUpActiveFilters() {
     // "… +N" marker shown after the last visible chip when some are cut off
     const ellipsis = document.createElement("button");
     ellipsis.type = "button";
-    ellipsis.className = "rx-filter-more";
+    ellipsis.className = "rx-filter-button rx-filter-more";
     ellipsis.addEventListener("click", () => UIkit.modal("#modal-filters").show());
 
     const update = () => {

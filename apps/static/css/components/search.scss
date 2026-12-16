@@ -89,6 +89,12 @@ form#search-form {
 #search-filters {
   input[type="text"]#authors-filter { width: 100%; }
 
+  // Top Reset/Apply pair: some room above, and close to the first filter below
+  .rx-filter-actions-top {
+    margin: 0.75rem 0 0;
+    padding: 0;
+  }
+
   select[multiple] {
     height: 150px;
     width: 100%;
@@ -265,15 +271,27 @@ form#search-form {
 
 // —————————————————————————————————————————————
 // Applied filters (removable chips under the search bar)
-// Same look as the selectize facet chips above.
+// A tinted panel sets them apart from the search bar and the filter column;
+// each filter is its own card.
 // —————————————————————————————————————————————
-$rx-chip-height: 1.75rem;
-$rx-chip-gap: 0.5rem;
+$rx-chip-height: 2.25rem;
+$rx-chip-gap: 0.75rem;
 
 .rx-active-filters {
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid $rx-color-light-pearl;
+  border-radius: 6px;
+  background: $rx-color-faded-mint;
+
+  // Stays at the top of the window once scrolled past, until the search form
+  // ends. Sits above results and filter dropdowns, below menus and modals.
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 6px rgba($color-black, 0.1);
 
   // Heading and actions line up with the first row of chips
   .sui-item-heading,
@@ -315,23 +333,71 @@ $rx-chip-gap: 0.5rem;
 
 .rx-filter-chip {
   display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
+  align-items: stretch;
   box-sizing: border-box;
   height: $rx-chip-height;
   max-width: 100%;
-  padding: 0 0.6rem;
-  border-radius: 3px;
-  background: $rx-color-midnight-blue;
-  color: $color-white;
+  border: 1px solid $rx-color-midnight-blue;
+  border-radius: 6px;
+  overflow: hidden;
+  background: $color-white;
+  color: $rx-color-dark-charcoal;
+  box-shadow: 0 1px 3px rgba($color-black, 0.12);
   font-size: 0.85rem;
-  text-decoration: none;
 
   &__text {
+    align-self: center;
+    padding: 0 0.75rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
+  &__group { font-weight: 600; }
+
+  // The only clickable part of the card
+  &__action {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: $rx-chip-height;
+    border-left: 1px solid $rx-color-light-pearl;
+    color: $rx-color-midnight-blue;
+
+    &:hover,
+    &:focus-visible {
+      background: $rx-color-midnight-blue;
+      color: $color-white;
+      text-decoration: none;
+    }
+  }
+}
+
+// Chips cut off by the two-line limit, and the "…" that marks them
+.rx-filter-chip.is-overflow { display: none; }
+
+// "Clear all filters" and "… +N": the same shape as the filter cards, but
+// filled, to show that the whole thing is a button
+.rx-filter-button {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: $rx-chip-height;
+  padding: 0 0.9rem;
+  border: 1px solid $rx-color-midnight-blue;
+  border-radius: 6px;
+  background: $rx-color-midnight-blue;
+  box-shadow: 0 1px 3px rgba($color-black, 0.12);
+  color: $color-white;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  // Apply in the modal stays hidden until something is queued
+  &[hidden] { display: none; }
 
   &:hover,
   &:focus-visible {
@@ -341,26 +407,15 @@ $rx-chip-gap: 0.5rem;
   }
 }
 
-// Chips cut off by the two-line limit, and the "…" that marks them
-.rx-filter-chip.is-overflow { display: none; }
-
-.rx-filter-more {
-  box-sizing: border-box;
-  height: $rx-chip-height;
-  padding: 0 0.7rem;
-  border: 0;
-  border-radius: 3px;
+// The quieter choice beside a filled button (Reset): white like the filter cards
+.rx-filter-button--secondary {
   background: $color-white;
-  box-shadow: inset 0 0 0 1px $rx-color-midnight-blue;
   color: $rx-color-midnight-blue;
-  font-size: 0.85rem;
-  font-weight: bold;
-  line-height: 1;
-  cursor: pointer;
 
   &:hover,
   &:focus-visible {
     background: $rx-color-faded-mint;
+    color: $rx-color-midnight-blue;
   }
 }
 
@@ -370,16 +425,15 @@ $rx-chip-gap: 0.5rem;
 // Shaded grey backdrop behind the filters modal
 #modal-filters { background: rgba($rx-color-dark-charcoal, 0.55); }
 
-// In the modal a chip is a toggle: selecting it queues the removal (shown
+// In the modal the X is a toggle: selecting it queues the removal (shown
 // struck through, with an undo icon) until the user chooses Apply.
 .rx-filter-chip__undo { display: none; }
 
 #modal-filters .rx-filter-chip.is-removed {
-  background: $color-white;
-  color: $rx-color-midnight-blue;
-  box-shadow: inset 0 0 0 1px $rx-color-midnight-blue;
+  border-style: dashed;
+  box-shadow: none;
 
-  .rx-filter-chip__text { text-decoration: line-through; opacity: 0.7; }
+  .rx-filter-chip__text { text-decoration: line-through; opacity: 0.6; }
   .rx-filter-chip__remove { display: none; }
   .rx-filter-chip__undo { display: inline-flex; }
 }

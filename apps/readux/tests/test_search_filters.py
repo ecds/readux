@@ -20,9 +20,17 @@ def query_of(url):
 
 class TestBuildActiveFilters(SimpleTestCase):
     def test_no_filters(self):
-        filters, clear_url = build("q=hymn&sort=_score")
+        filters, clear_url = build("q=&sort=title")
         self.assertEqual(filters, [])
-        self.assertEqual(query_of(clear_url), {"q": ["hymn"], "sort": ["_score"]})
+        self.assertEqual(query_of(clear_url), {"sort": ["title"]})
+
+    def test_search_terms_are_listed_first_and_removable(self):
+        filters, _ = build("language=Latin&q=sacred+harp&sort=_score&scope=text")
+        self.assertEqual(filters[0]["label"], "sacred harp")
+        self.assertEqual(
+            query_of(filters[0]["remove_url"]),
+            {"language": ["Latin"], "scope": ["text"]},
+        )
 
     def test_one_chip_per_facet_value(self):
         filters, _ = build("language=Latin&language=English&author=Smith")
@@ -66,10 +74,10 @@ class TestBuildActiveFilters(SimpleTestCase):
 
     def test_hide_undated_chip(self):
         filters, _ = build("hide_undated=on&q=hymn")
-        self.assertEqual(filters[0]["label"], "Undated volumes hidden")
-        self.assertEqual(filters[0]["remove_url"], f"{BASE}?q=hymn")
+        self.assertEqual(filters[1]["label"], "Undated volumes hidden")
+        self.assertEqual(filters[1]["remove_url"], f"{BASE}?q=hymn")
 
-    def test_clear_all_keeps_keyword_sort_and_display(self):
+    def test_clear_all_drops_search_terms_and_keeps_display(self):
         _, clear_url = build(
             "q=hymn&scope=text&sort=_score&display=grid&per_page=20"
             "&language=Latin&start_date=1800-01-01&hide_undated=on&page=2"
@@ -77,9 +85,7 @@ class TestBuildActiveFilters(SimpleTestCase):
         self.assertEqual(
             query_of(clear_url),
             {
-                "q": ["hymn"],
                 "scope": ["text"],
-                "sort": ["_score"],
                 "display": ["grid"],
                 "per_page": ["20"],
             },

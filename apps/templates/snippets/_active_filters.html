@@ -1,14 +1,14 @@
 {% comment %}
   Applied search filters as removable chips, kept to two lines. When they do not
   fit, search.js ends the second line with "… +N" (N = chips cut off), which
-  opens a modal listing every applied filter. Chips are plain links to the current search minus that one
+  opens a modal listing every applied filter. Each X is a plain link to the current search minus that one
   filter, so removal works without JavaScript (the row is then simply not
   clamped). Expects `active_filters` and `clear_filters_url` from
   VolumeSearchView.
 {% endcomment %}
 {% if active_filters %}
   <nav id="active-filters" class="rx-active-filters uk-margin-small-bottom" aria-label="Applied filters">
-    <span class="sui-item-heading uk-margin-remove-top">Filters</span>
+    <span class="sui-item-heading uk-margin-remove-top">Applied filters</span>
     <div class="rx-active-filters__chips">
       {% for filter in active_filters %}
         {% include "snippets/_filter_chip.html" %}
@@ -16,7 +16,7 @@
     </div>
     <div class="rx-active-filters__actions">
       {% if active_filters|length > 1 %}
-        <a class="uk-button uk-button-default uk-button-small" href="{{ clear_filters_url }}">Clear all filters</a>
+        <a class="rx-filter-button" href="{{ clear_filters_url }}">Clear all filters</a>
       {% endif %}
     </div>
   </nav>
@@ -43,10 +43,10 @@
         </div>
       {% endfor %}
       <div class="uk-margin-medium-top uk-flex uk-flex-between uk-flex-middle uk-flex-wrap">
-        <a id="modal-clear-all" class="uk-button uk-button-default" href="{{ clear_filters_url }}">Clear all filters</a>
+        <a id="modal-clear-all" class="rx-filter-button" href="{{ clear_filters_url }}">Clear all filters</a>
         <div>
-          <button class="uk-button uk-button-default uk-modal-close" type="button">Close</button>
-          <button id="apply-filter-removal" class="uk-button uk-button-primary uk-margin-small-left" type="button" hidden>Apply</button>
+          <button class="rx-filter-button rx-filter-button--secondary uk-modal-close" type="button">Close</button>
+          <button id="apply-filter-removal" class="rx-filter-button uk-margin-small-left" type="button" hidden>Apply</button>
         </div>
       </div>
     </div>

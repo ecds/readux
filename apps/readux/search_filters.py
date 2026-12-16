@@ -2,7 +2,7 @@
 
 Kept free of Elasticsearch and Django view code so it can be unit tested on its
 own. The search view passes in the request's query string and gets back one
-removable entry per applied filter value, plus a "clear all" link.
+removable entry per applied filter value, plus a "clear all" link. The search terms are listed as a filter too.
 """
 from django.http import QueryDict
 
@@ -14,6 +14,9 @@ HIDE_UNDATED = "hide_undated"
 # The results page number is dropped from every link: removing a filter changes
 # the result set, so the old page may no longer exist.
 PAGE_PARAM = "page"
+# The keyword search, listed first so it can be removed like any other filter
+SEARCH_PARAM = "q"
+SEARCH_SECTION = "Search terms"
 
 
 def _url(base_url, params):
@@ -44,6 +47,14 @@ def _without(params, name, value=None):
     return remaining
 
 
+def _without_search(params):
+    """Copy of params minus the search terms, and relevance sort, which needs them."""
+    remaining = _without(params, SEARCH_PARAM)
+    if remaining.get("sort") == "_score":
+        remaining.pop("sort")
+    return remaining
+
+
 def build_active_filters(params, facet_labels, base_url):
     """Describe the filters applied in `params`.
 
@@ -54,12 +65,25 @@ def build_active_filters(params, facet_labels, base_url):
     :return: (filters, clear_url) where filters is a list of dicts with
         "section" (heading to group by), "param" and
         "value" (the query parameter and value it removes), "group"
-        (prefix for the chip text, may be empty), "label" and "remove_url"; clear_url drops every filter but
-        keeps the keyword, scope, sort, view mode and page size
+        (prefix for the chip text, may be empty), "label" and "remove_url"; clear_url drops every filter and the
+        search terms but keeps the scope, sort, view mode and page size
     """
     if not isinstance(params, QueryDict):
         params = QueryDict(mutable=True)
     filters = []
+
+    search_terms = params.get(SEARCH_PARAM, "")
+    if search_terms.strip():
+        filters.append(
+            {
+                "section": SEARCH_SECTION,
+                "param": SEARCH_PARAM,
+                "value": search_terms,
+                "group": "Search",
+                "label": search_terms,
+                "remove_url": _url(base_url, _without_search(params)),
+            }
+        )
 
     for name, group in facet_labels.items():
         for value in params.getlist(name):
@@ -101,7 +125,7 @@ def build_active_filters(params, facet_labels, base_url):
             }
         )
 
-    clear = params.copy()
+    clear = _without_search(params)
     for name in [*facet_labels, *(n for n, _ in DATE_FILTERS), HIDE_UNDATED, PAGE_PARAM]:
         clear.pop(name, None)
     return filters, _url(base_url, clear)

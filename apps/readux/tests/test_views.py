@@ -10,7 +10,8 @@ from django.test import RequestFactory, TestCase
 from django_elasticsearch_dsl.test import ESTestCase
 from apps.readux import views
 from apps.iiif.manifests.models import Language, Manifest
-from apps.iiif.manifests.tests.factories import ManifestFactory
+from apps.iiif.manifests.tests.factories import ImageServerFactory, ManifestFactory
+from apps.iiif.canvases.tests.factories import CanvasFactory
 from apps.iiif.manifests.documents import ManifestDocument
 from apps.iiif.kollections.tests.factories import CollectionFactory
 from apps.iiif.kollections.models import Collection
@@ -134,6 +135,25 @@ class TestVolumeSearchView(ESTestCase, TestCase):
 
         for manifest in Manifest.objects.all():
             ManifestDocument().update(manifest, True, "index")
+
+    def test_search_thumbnail_is_the_chosen_start_canvas(self):
+        """A curator-chosen start page is the thumbnail on /search, not the
+        first page."""
+        image_server = ImageServerFactory.create()
+        self.volume1.image_server = image_server
+        self.volume1.save()
+        first = CanvasFactory.create(manifest=self.volume1, pid="primary-1", position=1)
+        chosen = CanvasFactory.create(manifest=self.volume1, pid="primary-4", position=4)
+        self.volume1.start_canvas = chosen
+        self.volume1.save()
+        ManifestDocument().update(self.volume1, True, "index")
+
+        for display in ("grid", "list"):
+            response = self.client.get("/search/", {"q": "primary", "display": display})
+
+            content = response.content.decode()
+            assert chosen.thumbnail_crop_volume in content, display
+            assert first.thumbnail_crop_volume not in content, display
 
     def test_get_queryset(self):
         """Should be able to query by search term"""

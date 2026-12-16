@@ -9,7 +9,12 @@ from django_elasticsearch_dsl.test import ESTestCase
 from apps.iiif.kollections.models import Collection
 from apps.iiif.manifests.documents import ManifestDocument
 from apps.iiif.manifests.models import Language, Manifest
-from apps.iiif.manifests.tests.factories import ManifestFactory
+from apps.iiif.canvases.tests.factories import CanvasFactory
+from apps.iiif.manifests.tests.factories import (
+    EmptyManifestFactory,
+    ImageServerFactory,
+    ManifestFactory,
+)
 
 
 class ManifestDocumentTest(ESTestCase, TestCase):
@@ -186,3 +191,36 @@ class ManifestDocumentTest(ESTestCase, TestCase):
     #     instances = self.doc.get_instances_from_related(related_instance=collection)
     #     # should get the manifest related to this collection
     #     self.assertQuerysetEqual(instances, [manifest])
+
+    def test_prepare_start_canvas_uses_the_curator_chosen_page(self):
+        manifest = EmptyManifestFactory.create(
+            pid="startpage", image_server=ImageServerFactory.create()
+        )
+        CanvasFactory.create(manifest=manifest, pid="startpage-1", position=1)
+        chosen = CanvasFactory.create(manifest=manifest, pid="startpage-5", position=5)
+        manifest.save()  # start_canvas defaults to the first page
+        manifest.start_canvas = chosen
+        manifest.save()
+
+        prepared = self.doc.prepare_start_canvas(manifest)
+
+        assert prepared == {
+            "pid": "startpage-5",
+            "resource_id": chosen.resource_id,
+            "thumbnail_crop_volume": chosen.thumbnail_crop_volume,
+        }
+
+    def test_prepare_start_canvas_falls_back_to_the_first_page(self):
+        manifest = EmptyManifestFactory.create(
+            pid="nostart", image_server=ImageServerFactory.create()
+        )
+        CanvasFactory.create(manifest=manifest, pid="nostart-2", position=2)
+        CanvasFactory.create(manifest=manifest, pid="nostart-1", position=1)
+        manifest.start_canvas = None
+
+        assert self.doc.prepare_start_canvas(manifest)["pid"] == "nostart-1"
+
+    def test_prepare_start_canvas_without_canvases(self):
+        manifest = EmptyManifestFactory.create(pid="nocanvases")
+
+        assert self.doc.prepare_start_canvas(manifest) is None

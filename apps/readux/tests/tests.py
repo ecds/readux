@@ -6,9 +6,10 @@ from django.urls import reverse
 from django.core.serializers import serialize
 from django.test import TestCase, Client
 from django.test import RequestFactory
+from django.views.defaults import server_error
 from apps import readux
 from apps.iiif.manifests.models import Manifest
-from apps.iiif.manifests.tests.factories import ManifestFactory
+from apps.iiif.manifests.tests.factories import EmptyManifestFactory, ManifestFactory
 from apps.iiif.canvases.models import Canvas
 from apps.iiif.canvases.tests.factories import CanvasFactory
 from apps.iiif.annotations.tests.factories import AnnotationFactory
@@ -710,11 +711,53 @@ class AnnotationTests(TestCase):
         assert context["volumes"][0].pid == descrizione.pid
         assert context["volumes"][1].pid == vol2.pid
 
-    def test_volume_detail_view(self):
-        """Test"""
-        url = reverse("volume", kwargs={"volume": self.manifest.pid})
-        response = self.client.get(url)
-        assert response.context_data["volume"] == self.manifest
+    def test_volume_urls_redirect_to_page_all(self):
+        """Every other form of a volume's URL redirects to its page/all view."""
+        pid = self.manifest.pid
+        canonical = f"/volume/{pid}/page/all"
+        assert reverse("volume", kwargs={"volume": pid}) == f"/volume/{pid}"
+        for path in (
+            f"/volume/{pid}",
+            f"/volume/{pid}/",
+            f"/volume/{pid}/page",
+            f"/volume/{pid}/page/",
+            f"/volume/{pid}/page/all/",
+        ):
+            response = self.client.get(path)
+            assert response.status_code == 301, path
+            assert response["Location"] == canonical, path
+        response = self.client.get(f"/volume/{pid}/?q=hymn")
+        assert response["Location"] == f"{canonical}?q=hymn"
+        assert self.client.get(canonical).status_code == 200
+
+    def test_unknown_volume_is_404(self):
+        """A pid with no volume is a 404, including after the redirect."""
+        assert self.client.get("/volume/no-such-volume/page/all").status_code == 404
+        assert self.client.get("/volume/no-such-volume/page/1").status_code == 404
+        response = self.client.get("/volume/no-such-volume/", follow=True)
+        assert response.status_code == 404
+
+    def test_unknown_page_is_404(self):
+        """A page that doesn't exist is a 404, even when its volume does."""
+        pid = self.manifest.pid
+        assert self.client.get(f"/volume/{pid}/page/no-such-page").status_code == 404
+        assert (
+            self.client.get(f"/volume/{pid}/page/{self.canvas.pid}").status_code == 200
+        )
+
+    def test_volume_without_pages_is_404(self):
+        """A volume with no canvases has nothing to show."""
+        empty = EmptyManifestFactory.create()
+        assert not empty.canvas_set.exists()
+        assert self.client.get(f"/volume/{empty.pid}/page/all").status_code == 404
+
+    def test_server_error_page_renders(self):
+        """Django renders 500.html without a request in the context, and the
+        database may be what failed, so the page can't depend on either."""
+        with self.assertNumQueries(0):
+            response = server_error(self.factory.get("/"))
+        assert response.status_code == 500
+        self.assertContains(response, "Something went wrong", status_code=500)
 
     def test_export_options_view(self):
         """Test"""

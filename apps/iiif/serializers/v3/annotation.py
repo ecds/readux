@@ -191,7 +191,7 @@ class Serializer(JSONSerializer):
 def motivation(value):
     if "commenting" in value:
         return Annotation.OA_COMMENTING
-    return Annotation.sup
+    return Annotation.SUP
 
 
 def Deserializer(data):
@@ -217,7 +217,8 @@ def Deserializer(data):
             annotation["content"] = body["value"]
             soup = BeautifulSoup(body["value"], "html.parser")
             annotation["raw_content"] = soup.get_text(separator=" ", strip=True)
-        if data["body"][0]["creator"]["id"] == "OCR":
+        # The serializer emits the OCR user's username, which is "ocr".
+        if data["body"][0]["creator"]["id"].lower() == "ocr":
             annotation["resource_type"] = Annotation.OCR
             annotation["motivation"] = Annotation.SUP
             annotation["purpose"] = AnnotationPurpose("SP")

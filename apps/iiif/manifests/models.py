@@ -261,7 +261,7 @@ class Manifest(IiifBase):
         :return: Manifest's absolute URL
         :rtype: str
         """
-        return f"{settings.HOSTNAME}/volume/{self.pid}"
+        return f"{settings.HOSTNAME}/volume/{self.pid}/page/all"
 
     def get_volume_url(self):
         """Convenience method for IIIF qualified URL.

@@ -1,16 +1,17 @@
 {% comment %}
-  One removable filter chip: a link to the current search minus this filter.
-  Expects `filter`. Pass `section` to leave out the group prefix when a heading
-  already says it, and `modal=True` inside the filters modal, where search.js
-  turns the chip into a toggle that queues the removal until "Apply".
+  One applied filter, shown as a card. Only the X removes it: the text is not a
+  link, so it cannot be mistaken for navigation. Expects `filter`. Pass `section`
+  to leave out the group prefix when a heading already says it, and `modal=True`
+  inside the filters modal, where search.js turns the X into a toggle that queues
+  the removal until "Apply".
 {% endcomment %}
-<a class="rx-filter-chip"
-   href="{{ filter.remove_url }}"
-   data-param="{{ filter.param }}"
-   data-value="{{ filter.value }}"
-   title="Remove filter {% if filter.group %}{{ filter.group }}: {% endif %}{{ filter.label }}"
-   aria-label="Remove filter {% if filter.group %}{{ filter.group }}: {% endif %}{{ filter.label }}">
-  <span class="rx-filter-chip__text">{% if filter.group and filter.group != section %}{{ filter.group }}: {% endif %}{{ filter.label }}</span>
-  <span class="rx-filter-chip__remove" uk-icon="icon: close; ratio: 0.7" aria-hidden="true"></span>
-  {% if modal %}<span class="rx-filter-chip__undo" uk-icon="icon: refresh; ratio: 0.7" aria-hidden="true"></span>{% endif %}
-</a>
+<span class="rx-filter-chip" data-param="{{ filter.param }}" data-value="{{ filter.value }}">
+  <span class="rx-filter-chip__text" title="{{ filter.label }}">{% if filter.group and filter.group != section %}<span class="rx-filter-chip__group">{{ filter.group }}:</span> {% endif %}{{ filter.label }}</span>
+  <a class="rx-filter-chip__action"
+     href="{{ filter.remove_url }}"
+     title="Remove filter"
+     aria-label="Remove filter {% if filter.group %}{{ filter.group }}: {% endif %}{{ filter.label }}">
+    <span class="rx-filter-chip__remove" uk-icon="icon: close; ratio: 0.7" aria-hidden="true"></span>
+    {% if modal %}<span class="rx-filter-chip__undo" uk-icon="icon: refresh; ratio: 0.7" aria-hidden="true"></span>{% endif %}
+  </a>
+</span>
